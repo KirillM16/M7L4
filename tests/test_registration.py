@@ -36,6 +36,51 @@ def test_add_new_user(setup_database, connection):
     user = cursor.fetchone()
     assert user, "Пользователь должен быть добавлен в базу данных."
 
+def test_successful_authentication(setup_database, connection):
+    """Тест успешной аутентификации существующего пользователя."""
+    add_user("authuser", "authuser@example.com", "secret123")
+
+    result = authenticate_user("authuser", "secret123")
+
+    assert result is True, "Пользователь с правильным паролем должен авторизоваться."
+
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM users WHERE username='authuser';")
+    user = cursor.fetchone()
+
+    assert user, "Тестовый пользователь должен существовать в базе данных."
+
+def test_nonexistent_user_authentication(setup_database, connection):
+    """Тест аутентификации пользователя, которого нет в базе данных."""
+    result = authenticate_user("missing_user", "secret123")
+
+    assert result is False, "Несуществующий пользователь не должен авторизоваться."
+
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM users WHERE username='missing_user';")
+    user = cursor.fetchone()
+
+    assert user is None, "Пользователь missing_user не должен быть в базе данных."
+
+def test_display_users(setup_database, connection, capsys):
+    """Тест вывода списка пользователей."""
+    add_user("displayuser", "displayuser@example.com", "password123")
+
+    display_users()
+
+    captured = capsys.readouterr()
+
+    assert "Логин: displayuser" in captured.out, \
+        "В выводе должен быть логин пользователя."
+
+    assert "Электронная почта: displayuser@example.com" in captured.out, \
+        "В выводе должен быть email пользователя."
+
+    cursor = connection.cursor()
+    cursor.execute("SELECT * FROM users WHERE username='displayuser';")
+    user = cursor.fetchone()
+
+    assert user, "Тестовый пользователь должен существовать в базе данных."
 # Возможные варианты тестов:
 """
 Тест добавления пользователя с существующим логином.
